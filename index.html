@@ -1,0 +1,156 @@
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+import random
+from datetime import datetime
+
+app = FastAPI()
+
+class Message(BaseModel):
+    user_id: str
+    text: str
+
+@app.get("/")
+def home():
+    return {"message": "Ali Dayı Yapay Zeka Çalışıyor!"}
+
+@app.get("/sohbet", response_class=HTMLResponse)
+def web_arayuzu():
+    html = """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Ali Dayı Sohbet</title>
+        <style>
+            body { 
+                font-family: Arial; 
+                margin: 0; 
+                padding: 20px; 
+                background: linear-gradient(135deg, #667eea, #764ba2);
+                height: 100vh;
+            }
+            .container { 
+                max-width: 400px; 
+                margin: 0 auto; 
+                background: white; 
+                padding: 20px; 
+                border-radius: 15px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            }
+            h1 { color: #333; text-align: center; }
+            .chat { 
+                height: 300px; 
+                overflow-y: scroll; 
+                border: 1px solid #ddd; 
+                padding: 10px; 
+                margin: 10px 0; 
+                background: #f9f9f9;
+            }
+            input { 
+                width: 70%; 
+                padding: 10px; 
+                border: 1px solid #ccc; 
+                border-radius: 20px; 
+            }
+            button { 
+                padding: 10px 20px; 
+                background: #007bff; 
+                color: white; 
+                border: none; 
+                border-radius: 20px; 
+                cursor: pointer;
+            }
+            .btn { 
+                padding: 8px 15px; 
+                margin: 5px; 
+                background: #28a745; 
+                color: white; 
+                border: none; 
+                border-radius: 15px; 
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>🤖 Ali Dayı</h1>
+            <div class="chat" id="chat">
+                <p><b>🤖 Ali Dayı:</b> Merhaba! Benimle sohbet edebilirsin! 👋</p>
+            </div>
+            
+            <div>
+                <button class="btn" onclick="hizliMesaj('Merhaba')">👋 Selam</button>
+                <button class="btn" onclick="hizliMesaj('Şaka anlat')">😂 Şaka</button>
+                <button class="btn" onclick="hizliMesaj('Saat kaç')">⏰ Saat</button>
+                <button class="btn" onclick="hizliMesaj('Zar at')">🎲 Zar</button>
+            </div>
+            
+            <br>
+            <input type="text" id="mesaj" placeholder="Mesajını yaz...">
+            <button onclick="mesajGonder()">Gönder</button>
+        </div>
+
+        <script>
+            async function mesajGonder() {
+                var mesaj = document.getElementById('mesaj').value;
+                if (!mesaj) return;
+                document.getElementById('mesaj').value = '';
+                sohbetEkle('👤 Sen: ' + mesaj);
+                
+                try {
+                    var cevap = await fetch('/chat', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            user_id: 'web_kullanici',
+                            text: mesaj
+                        })
+                    });
+                    var data = await cevap.json();
+                    sohbetEkle('🤖 Ali Dayı: ' + data.response);
+                } catch (hata) {
+                    sohbetEkle('❌ Hata: ' + hata);
+                }
+            }
+            
+            function hizliMesaj(mesaj) {
+                document.getElementById('mesaj').value = mesaj;
+                mesajGonder();
+            }
+            
+            function sohbetEkle(yazi) {
+                var chat = document.getElementById('chat');
+                chat.innerHTML += '<p>' + yazi + '</p>';
+                chat.scrollTop = chat.scrollHeight;
+            }
+            
+            // Enter tuşu ile gönder
+            document.getElementById('mesaj').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') mesajGonder();
+            });
+        </script>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html)
+
+@app.post("/chat")
+def sohbet(msg: Message):
+    text = msg.text.lower()
+    
+    if "merhaba" in text or "selam" in text:
+        return {"response": "Merhaba! Ben Ali Dayı Yapay Zeka'sıyım! 🎯"}
+    elif "şaka" in text:
+        return {"response": "Neden yapay zeka banyo yapmaz? Çünkü kendini 'temiz' hissediyor! 😄"}
+    elif "saat" in text:
+        return {"response": f"⏰ Şu an saat: {datetime.now().strftime('%H:%M:%S')}"}
+    elif "zar" in text:
+        return {"response": f"🎲 Zar attım: {random.randint(1, 6)} geldi!"}
+    elif "nasılsın" in text:
+        return {"response": "Teşekkür ederim! Ben bir yapay zekayım, her zaman iyiyim! 😊"}
+    else:
+        return {"response": "Anladım! Bana 'merhaba', 'şaka', 'saat' veya 'zar' yazabilirsin! 💡"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
